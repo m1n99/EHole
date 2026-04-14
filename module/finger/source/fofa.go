@@ -23,6 +23,7 @@ type Config struct {
 	Email        string
 	Fofa_token   string
 	Fofa_timeout string
+	Fofa_api     string
 	ZoomEye_key  string
 }
 
@@ -77,14 +78,17 @@ func GetConfig() Config {
 	if err != nil {
 		log.Fatal(err)
 	}
+	if c.Fofa_api == "" {
+		c.Fofa_api = "https://fofa.info"
+	}
 	//返回Config结构体变量
 	return *c
 }
 
-func fofa_api(keyword string, email string, key string, page int, size int) string {
+func fofa_api(keyword string, cfg *Config, page int, size int) string {
 	input := []byte(keyword)
 	encodeString := base64.StdEncoding.EncodeToString(input)
-	api_request := fmt.Sprintf("https://fofa.info/api/v1/search/all?email=%s&page=%d&size=%d&key=%s&qbase64=%s&fields=ip,host,title,port,protocol", strings.Trim(email, " "), page, size, strings.Trim(key, " "), encodeString)
+	api_request := fmt.Sprintf("%s/api/v1/search/all?email=%s&page=%d&size=%d&key=%s&qbase64=%s&fields=ip,host,title,port,protocol", cfg.Fofa_api, strings.Trim(cfg.Email, " "), page, size, strings.Trim(cfg.Fofa_token, " "), encodeString)
 	return api_request
 }
 
@@ -120,7 +124,7 @@ func Fofaip(ips string) (urls []string) {
 	color.RGBStyleFromString("244,211,49").Println("请耐心等待fofa搜索......")
 	fofa := GetConfig()
 	keyword := `ip="` + ips + `"`
-	url := fofa_api(keyword, fofa.Email, fofa.Fofa_token, 1, 5)
+	url := fofa_api(keyword, &fofa, 1, 5)
 	res := fofahttp(url, fofa.Fofa_timeout)
 	//fmt.Println(url)
 	if res.Size > 10000 {
@@ -128,7 +132,7 @@ func Fofaip(ips string) (urls []string) {
 		for _, k := range words {
 			keyword1 := keyword + k
 			for i := 1; i <= 20; i++ {
-				url := fofa_api(keyword1, fofa.Email, fofa.Fofa_token, i, 500)
+				url := fofa_api(keyword1, &fofa, i, 500)
 				res := fofahttp(url, fofa.Fofa_timeout)
 				if len(res.Results) > 0 {
 					for _, value := range res.Results {
@@ -151,7 +155,7 @@ func Fofaip(ips string) (urls []string) {
 
 	} else {
 		for i := 1; i <= 20; i++ {
-			url := fofa_api(keyword, fofa.Email, fofa.Fofa_token, i, 500)
+			url := fofa_api(keyword, &fofa, i, 500)
 			res := fofahttp(url, fofa.Fofa_timeout)
 			if len(res.Results) > 0 {
 				for _, value := range res.Results {
@@ -171,7 +175,7 @@ func Fafaall(keyword string) (urls []string) {
 	color.RGBStyleFromString("244,211,49").Println("请耐心等待fofa搜索......")
 	fofa := GetConfig()
 	for i := 1; i <= 20; i++ {
-		url := fofa_api(keyword, fofa.Email, fofa.Fofa_token, i, 500)
+		url := fofa_api(keyword, &fofa, i, 500)
 		res := fofahttp(url, fofa.Fofa_timeout)
 		if len(res.Results) > 0 {
 			for _, value := range res.Results {
@@ -189,7 +193,7 @@ func Fafaall(keyword string) (urls []string) {
 func Fofaall_out(keyword string) (result [][]string) {
 	fofa := GetConfig()
 	for i := 1; i <= 20; i++ {
-		url := fofa_api(keyword, fofa.Email, fofa.Fofa_token, i, 500)
+		url := fofa_api(keyword, &fofa, i, 500)
 		res := fofahttp(url, fofa.Fofa_timeout)
 		if len(res.Results) > 0 {
 			result = append(result, res.Results...)
